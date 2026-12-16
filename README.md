@@ -26,6 +26,7 @@ resources:
   source:
     appId: ((github-app-id)) # can be looked up on the overview page of your app
     privateKey: ((github-app-private-key)) # https://docs.github.com/en/developers/apps/authenticating-with-github-apps#generating-a-private-key
+    # apiUrl: https://github.example.com/api/v3 # GitHub Enterprise Server only
     user: tenjaa # get a token for an app installed to a user account
       # OR
     org: my-org # get a token for an app installed to an org account

@@ -20,7 +20,7 @@ import static org.mockito.Mockito.when;
 
 class InRequestTest {
 
-    private final InRequest.Source source = new InRequest.Source(123, "private key", "tenjaa", null);
+    private final InRequest.Source source = new InRequest.Source(123, "private key", "tenjaa", null, null);
     private final Version version = new Version("someDate");
     private final InRequest inRequest = new InRequest(source, version);
     private final Gson gson = new Gson();

@@ -1,13 +1,18 @@
 package eu.neufeldt.concoursegithubcredentials;
 
+import eu.neufeldt.concoursegithubcredentials.model.InRequest;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.*;
+import java.net.URI;
 import java.security.GeneralSecurityException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 class MainTest {
 
@@ -37,5 +42,29 @@ class MainTest {
 
         // then
         assertThat(stdout.toString()).isEqualTo("[]");
+    }
+
+    @Test
+    void usesGitHubPublicApiWhenApiUrlIsOmitted() {
+        InRequest request = Main.GSON.fromJson("{\"source\":{\"appId\":123}}", InRequest.class);
+
+        assertThat(Main.apiBaseUri(request.source.apiUrl)).isEqualTo(URI.create("https://api.github.com/"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https://github.example.com/api/v3", "https://github.example.com/api/v3/"})
+    void preservesEnterpriseApiPrefix(String apiUrl) {
+        String json = "{\"source\":{\"appId\":123,\"apiUrl\":\"" + apiUrl + "\"}}";
+        InRequest request = Main.GSON.fromJson(json, InRequest.class);
+
+        assertThat(Main.apiBaseUri(request.source.apiUrl)).isEqualTo(URI.create("https://github.example.com/api/v3/"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "http://github.example.com", "/api/v3", "https://invalid host/api/v3",
+            "https://user@github.example.com", "https://github.example.com?query", "https://github.example.com#fragment"})
+    void rejectsInvalidApiUrl(String apiUrl) {
+        assertThatIllegalArgumentException().isThrownBy(() -> Main.apiBaseUri(apiUrl))
+                .withMessageContaining("source.apiUrl must be an absolute HTTPS URL");
     }
 }
