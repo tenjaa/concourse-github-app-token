@@ -18,12 +18,12 @@ import java.util.Date;
 import static java.net.http.HttpRequest.BodyPublishers.noBody;
 
 public class GithubClient {
-    private final String baseUrl;
+    private final URI baseUri;
     private final HttpClient client;
     private final HttpRequest.Builder baseRequest;
 
-    public GithubClient(String baseUrl, int appId, String privateKey, Instant now) throws GeneralSecurityException {
-        this.baseUrl = baseUrl;
+    public GithubClient(URI baseUri, int appId, String privateKey, Instant now) throws GeneralSecurityException {
+        this.baseUri = baseUri;
         PrivateKey pkcs1PrivateKey = EncryptionUtils.loadPkcs1PrivateKey(privateKey);
         Algorithm algorithm = Algorithm.RSA256(null, (RSAPrivateKey) pkcs1PrivateKey);
         String token = JWT.create()
@@ -38,12 +38,13 @@ public class GithubClient {
     }
 
     public <T> T call(String method, String path, Class<T> clazz) throws IOException, InterruptedException {
-        HttpRequest request = baseRequest.method(method, noBody()).uri(URI.create(baseUrl + path)).build();
+        URI requestUri = baseUri.resolve(path);
+        HttpRequest request = baseRequest.method(method, noBody()).uri(requestUri).build();
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() >= 200 && response.statusCode() <= 299) {
             return new Gson().fromJson(response.body(), clazz);
         } else {
-            throw new RuntimeException(response.statusCode() + " when calling " + baseUrl + path);
+            throw new RuntimeException(response.statusCode() + " when calling " + requestUri);
         }
     }
 }

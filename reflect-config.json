@@ -51,6 +51,10 @@
       {
         "name": "org",
         "allowWrite": true
+      },
+      {
+        "name": "apiUrl",
+        "allowWrite": true
       }
     ],
     "methods": [
@@ -58,6 +62,7 @@
         "name": "<init>",
         "parameterTypes": [
           "int",
+          "java.lang.String",
           "java.lang.String",
           "java.lang.String",
           "java.lang.String"

@@ -14,12 +14,14 @@ public class InRequest {
         public final String privateKey;
         public final String user;
         public final String org;
+        public final String apiUrl;
 
-        public Source(int appId, String privateKey, String user, String org) {
+        public Source(int appId, String privateKey, String user, String org, String apiUrl) {
             this.appId = appId;
             this.privateKey = privateKey;
             this.user = user;
             this.org = org;
+            this.apiUrl = apiUrl;
         }
     }
 }
