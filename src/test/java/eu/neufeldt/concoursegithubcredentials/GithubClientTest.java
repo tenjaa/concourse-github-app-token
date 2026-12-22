@@ -1,5 +1,7 @@
 package eu.neufeldt.concoursegithubcredentials;
 
+import eu.neufeldt.concoursegithubcredentials.in.In;
+import eu.neufeldt.concoursegithubcredentials.model.InRequest;
 import eu.neufeldt.concoursegithubcredentials.model.Version;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
@@ -8,10 +10,13 @@ import okio.Buffer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
+import java.nio.file.FileSystems;
+import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.time.Instant;
 
@@ -68,7 +73,7 @@ class GithubClientTest {
         // given
         server.enqueue(new MockResponse().setBody("{\"date\":\"some-date\"}").setResponseCode(404));
         String baseUrl = server.url("").toString();
-        GithubClient client = new GithubClient(baseUrl, APP_ID, PRIVATE_KEY, NOW);
+        GithubClient client = new GithubClient(server.url("/").uri(), APP_ID, PRIVATE_KEY, NOW);
 
         // when
         var throwableAssert = assertThatThrownBy(() -> client.call("GET", "path", Version.class));
@@ -85,7 +90,7 @@ class GithubClientTest {
     void success(String method) throws GeneralSecurityException, IOException, InterruptedException {
         // given
         server.enqueue(new MockResponse().setBody("{\"date\":\"some-date\"}"));
-        GithubClient client = new GithubClient(server.url("").toString(), APP_ID, PRIVATE_KEY, NOW);
+        GithubClient client = new GithubClient(server.url("/").uri(), APP_ID, PRIVATE_KEY, NOW);
 
         // when
         Version version = client.call(method, "app/installations/123/access_tokens", Version.class);
@@ -99,5 +104,25 @@ class GithubClientTest {
         assertThat(recordedRequest.getMethod()).isEqualTo(method);
         assertThat(recordedRequest.getHeader("Authorization")).isEqualTo("Bearer eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiIxMjMiLCJpYXQiOjE1OTU5MjEwNTksImV4cCI6MTU5NTkyMTY1OX0.dwCdlfjhmtSCK8L54Mcy1gTDLxnR3WR18vUYTUN6Ka8KEUjpXpXDB14ywUagJSLsUnJdeFRED4xisHf1whWQGDWN4FT7iQbxpuXeUpe_82RFGwshmnmSYKeh8hvwhAmoWxZqvggwPneWoP-BkcAMLbum5OHWQKqd2mEjlZSRR2cBqBcuZpW7IPYPMFRd6y5lEE9oKf9v9hZN6XSz81r-zekHk7-SRZF3CRKtMm-Nul0OOC_nbCgiPadgI7x_YngKHL7wlOdWXYsIw0Irs5FSkE2cSC9JyszEv_cKb0AY6jyBAQDCCt9kaTYt4EBbacJbaerwRI-s7U9m5ItjG8QDvA");
         assertThat(recordedRequest.getHeader("Accept")).isEqualTo("application/vnd.github.machine-man-preview+json");
+    }
+
+    @Test
+    void requestsAndWritesInstallationTokenWithEnterprisePrefix(@TempDir Path destination)
+            throws GeneralSecurityException, IOException, InterruptedException {
+        server.enqueue(new MockResponse().setBody("{\"id\":456}"));
+        server.enqueue(new MockResponse().setBody("{\"token\":\"fixture-token\"}"));
+        GithubClient client = new GithubClient(server.url("/api/v3/").uri(), APP_ID, PRIVATE_KEY, NOW);
+        InRequest request = new InRequest(new InRequest.Source(APP_ID, PRIVATE_KEY, null, "my-org", null),
+                new Version("some-date"));
+
+        new In(client, FileSystems.getDefault()).getToken(request, destination.toString());
+
+        RecordedRequest installationRequest = server.takeRequest();
+        assertThat(installationRequest.getMethod()).isEqualTo("GET");
+        assertThat(installationRequest.getPath()).isEqualTo("/api/v3/orgs/my-org/installation");
+        RecordedRequest tokenRequest = server.takeRequest();
+        assertThat(tokenRequest.getMethod()).isEqualTo("POST");
+        assertThat(tokenRequest.getPath()).isEqualTo("/api/v3/app/installations/456/access_tokens");
+        assertThat(destination.resolve("token")).hasContent("fixture-token");
     }
 }

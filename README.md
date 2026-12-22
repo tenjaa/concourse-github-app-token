@@ -29,6 +29,8 @@ resources:
     user: tenjaa # get a token for an app installed to a user account
       # OR
     org: my-org # get a token for an app installed to an org account
+    # optional parameters
+    # apiUrl: https://github.example.com/api/v3 # GitHub Enterprise Server
 
 jobs:
 - name: my-job
