@@ -11,7 +11,7 @@ dependencies {
     implementation("commons-io:commons-io:2.22.0")
     implementation("com.auth0:java-jwt:4.6.2")
     implementation("com.google.code.gson:gson:2.15.0")
-    implementation("org.json:json:20260814")
+    implementation("org.json:json:20261213")
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
